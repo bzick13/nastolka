@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nastolka-v13';
+const CACHE_NAME = 'nastolka-v1';
 const ASSETS = [
   './',
   './index.html',
