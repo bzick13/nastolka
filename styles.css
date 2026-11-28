@@ -10,14 +10,14 @@
 
 html, body {
   width: 100%;
-  min-height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
 
 body {
   font-family: 'Segoe UI', system-ui, sans-serif;
   background: linear-gradient(160deg, #e3f2fd 0%, #bbdefb 100%);
-  min-height: 100vh;
-  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -28,6 +28,7 @@ header {
   width: 100%;
   padding: 20px 10px;
   text-align: center;
+  flex-shrink: 0;
 }
 
 h1 {
@@ -37,13 +38,29 @@ h1 {
   letter-spacing: 2px;
 }
 
+/* === АДАПТИВНОЕ МЕНЮ (СВЕРХУ) === */
 #menu {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: flex-start;
   gap: 14px;
   padding: 16px;
   width: 100%;
   max-width: 700px;
+  flex: 1;
+  overflow: hidden;
+}
+
+#menu > .btn {
+  width: calc(50% - 7px);
+  flex-grow: 0;
+  flex-shrink: 1;
+}
+
+#blitz-btn,
+#score-game-btn {
+  width: 100% !important;
 }
 
 .btn {
@@ -56,6 +73,11 @@ h1 {
   cursor: pointer;
   box-shadow: 0 4px 10px rgba(0,0,0,0.2);
   transition: transform 0.1s, box-shadow 0.1s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  min-height: 68px;
 }
 
 .btn:active {
@@ -75,11 +97,25 @@ h1 {
 .red { background: #c62828; }
 .red:hover { background: #d32f2f; }
 
-/* Новый желтый цвет для Блица */
 .yellow { background: #fbc02d; color: #333; }
 .yellow:hover { background: #f9a825; }
 
-/* Оверлей (для основных игр) */
+#hardmode-btn {
+  background: #5d4037;
+  color: #fff;
+  width: 100%;
+  margin-top: 15px;
+  padding: 18px;
+  font-size: 1.2rem;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+#hardmode-btn:hover {
+  background: #4e342e;
+}
+
 #overlay {
   position: fixed;
   inset: 0;
@@ -89,6 +125,7 @@ h1 {
   justify-content: center;
   z-index: 100;
   padding: 20px;
+  overscroll-behavior: contain;
 }
 
 #overlay.hidden { display: none; }
@@ -102,6 +139,7 @@ h1 {
   min-height: 320px;
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -160,6 +198,7 @@ h1 {
   color: #222;
   max-height: 60vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0 6px;
 }
 
@@ -179,6 +218,32 @@ h1 {
   padding: 18px;
   font-size: 1.2rem;
 }
+
+#hard-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 500;
+  padding: 20px;
+  overscroll-behavior: contain;
+}
+#hard-overlay.hidden { display: none; }
+
+.hard-modal {
+  background: #fff;
+  border-radius: 24px;
+  padding: 30px 20px;
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+}
+.hard-modal h2 { color: #5d4037; margin-bottom: 20px; }
+.hard-modal p { font-size: 1.3rem; color: #333; margin-bottom: 30px; line-height: 1.5; }
+.hard-modal .btn { width: 100%; }
 
 /* ============ ОКНО РИСОВАНИЯ ============ */
 #draw-overlay {
@@ -292,65 +357,107 @@ h1 {
   .btn { font-size: 1.3rem; padding: 26px 12px; }
 }
 
-/* ============ ГОРИЗОНТАЛЬ ============ */
+/* ============ ГОРИЗОНТАЛЬ (ЛАНДШАФТ) ============ */
 @media (orientation: landscape) and (max-height: 500px) {
-  header { padding: 8px 10px; }
-  h1 { font-size: 1.8rem; letter-spacing: 1px; }
+  header { padding: 5px 10px; flex-shrink: 0; }
+  h1 { font-size: 1.5rem; letter-spacing: 1px; }
 
   #menu {
-    grid-template-columns: repeat(4, 1fr);
     gap: 8px;
     padding: 8px;
-    max-width: 100%;
+    align-content: flex-start;
   }
 
-  .btn { padding: 14px 6px; font-size: 0.95rem; border-radius: 12px; }
+  #menu > .btn {
+    width: calc(33.33% - 6px);
+    padding: 1vh 4px;
+    font-size: clamp(0.7rem, 2.5vh, 0.85rem);
+    min-height: 40px;
+  }
 
+  #blitz-btn,
+  #score-game-btn {
+    width: 100% !important;
+  }
+
+  #overlay { padding: 5px; }
   #modal {
-    min-height: 200px;
-    max-height: calc(100dvh - 20px);
-    padding: 16px 20px;
+    min-height: auto;
+    max-height: calc(100dvh - 10px);
+    padding: 15px 20px;
+    overflow-y: auto;
   }
 
-  #overlay { padding: 10px; }
-
-  .word { font-size: 1.6rem; }
+  #timer-display { font-size: 1.2rem; top: 5px; right: 10px; }
+  #content { padding: 10px 0; }
+  .word { font-size: 1.5rem; }
+  .points { font-size: 1rem; }
   .countdown { font-size: 3.2rem; }
   .blitz-list { font-size: 1rem; gap: 4px; }
+  .rules-text { font-size: 0.85rem; max-height: 50vh; }
 
-  #timer-display { font-size: 1.4rem; top: 6px; right: 12px; }
+  .hard-modal { padding: 15px; }
+  .hard-modal h2 { font-size: 1.2rem; margin-bottom: 10px; }
+  .hard-modal p { font-size: 1rem; margin-bottom: 15px; }
+  .hard-modal .btn { padding: 10px; font-size: 1rem; }
+  #hardmode-btn { padding: 10px; font-size: 0.9rem; margin-top: 10px; }
 
-  #draw-timer {
-    font-size: 1.6rem;
-    padding: 2px 10px;
-    top: 6px;
-    right: 10px;
-  }
-
-  #draw-toolbar {
-    top: 6px;
-    left: 10px;
-    gap: 6px;
-    flex-direction: row;
-  }
-
-  #draw-toolbar button {
-    padding: 6px 12px;
-    font-size: 0.85rem;
-    line-height: 1.1;
-    white-space: nowrap;
-  }
+  #score-setup-overlay { padding: 5px; }
+  .score-modal { padding: 15px; max-height: calc(100dvh - 10px); overflow-y: auto; display: flex; flex-direction: column; }
+  .score-modal h2 { font-size: 1.2rem; margin-bottom: 10px; }
+  .score-modal label { margin-bottom: 8px; font-size: 0.9rem; }
+  .team-input-row { margin-bottom: 5px; }
+  .team-input-row input[type="text"] { padding: 6px 10px; font-size: 0.9rem; }
+  .team-input-row input[type="color"] { width: 35px; height: 35px; }
+  .modal-buttons-row { margin-top: 10px; }
+  .modal-buttons-row .btn { padding: 10px; font-size: 1rem; }
 
   #score-teams-list {
+    display: grid;
+    grid-template-columns: repeat(var(--team-count, 2), 1fr);
+    gap: 10px;
+    width: 100%;
+    max-width: 95%;
+    margin: 0 auto;
+    flex: none;
+  }
+  .score-team-btn {
+    width: 100%;
+    padding: 15px 10px;
+    font-size: 1.2rem;
+    margin: 0;
+  }
+  .score-end-turn {
+    margin-top: 15px;
+    padding: 15px;
+    font-size: 1.2rem;
+    max-width: 95%;
+  }
+
+  #shakoblokun-overlay {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
+    padding: 5px;
+    gap: 10px;
+    overflow-y: hidden;
   }
-  .score-team-btn {
-    width: calc(50% - 10px);
-    padding: 12px;
-    font-size: 1.1rem;
-  }
+
+  #shako-topbar { width: 100%; padding: 0 10px; margin-bottom: 5px; justify-content: space-between; }
+  #shako-close-btn { padding: 6px 12px; font-size: 0.85rem; }
+
+  #shako-content { width: 45%; margin-top: 0; flex-direction: row; align-items: flex-start; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  #shako-image-container { width: 100%; max-width: 180px; margin-bottom: 5px; height: auto; max-height: 180px; }
+  #shako-word-slots { width: 100%; margin-bottom: 5px; justify-content: center; }
+  .shako-slot { height: 35px; min-width: 20px; max-width: 30px; font-size: 1rem; }
+  #shako-message { font-size: 0.9rem; margin-bottom: 5px; }
+  #shako-keyboard { width: 50%; margin-top: 0; padding: 0; gap: 4px; }
+  .shako-key { height: 35px; font-size: 0.9rem; }
+  .shako-key-backspace { font-size: 1rem; }
+
+  #draw-timer { font-size: 1.6rem; padding: 2px 10px; top: 6px; right: 10px; }
+  #draw-toolbar { top: 6px; left: 10px; gap: 6px; flex-direction: row; }
+  #draw-toolbar button { padding: 6px 12px; font-size: 0.85rem; line-height: 1.1; white-space: nowrap; }
 }
 
 @media (max-width: 480px) and (orientation: portrait) {
@@ -366,16 +473,7 @@ h1 {
   }
 }
 
-/* ============ ПОДСЧЕТ БАЛЛОВ ============ */
-
-#score-game-btn {
-  grid-column: 1 / -1;
-  margin-top: 10px;
-}
-
-#blitz-btn {
-  grid-column: 1 / -1;
-}
+/* ============ ОСТАЛЬНЫЕ СТИЛИ ============ */
 
 #score-setup-overlay {
   position: fixed;
@@ -386,6 +484,7 @@ h1 {
   justify-content: center;
   z-index: 300;
   padding: 20px;
+  overscroll-behavior: contain;
 }
 .score-modal {
   background: #fff;
@@ -423,6 +522,7 @@ h1 {
   z-index: 250;
   padding: 16px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .score-topbar {
   display: flex; justify-content: space-between; margin-bottom: 20px;
@@ -487,6 +587,7 @@ h1 {
 #score-points-modal {
   position: fixed; inset: 0; background: rgba(0,0,0,0.6);
   display: flex; align-items: center; justify-content: center; z-index: 350; padding: 20px;
+  overscroll-behavior: contain;
 }
 .score-points-content {
   background: #fff; border-radius: 20px; padding: 20px;
@@ -520,7 +621,6 @@ h1 {
   margin-right: 4px;
 }
 
-/* ============ ВСПЛЫВАЮЩАЯ ПАЛИТРА ============ */
 #color-modal {
   position: fixed;
   inset: 0;
@@ -529,8 +629,8 @@ h1 {
   align-items: center;
   justify-content: center;
   z-index: 400;
+  overscroll-behavior: contain;
 }
-
 .color-modal-content {
   background: #fff;
   padding: 20px;
@@ -540,13 +640,11 @@ h1 {
   text-align: center;
   box-shadow: 0 10px 30px rgba(0,0,0,0.3);
 }
-
 .color-modal-content h3 {
   margin-bottom: 16px;
   color: #0d47a1;
   font-size: 1.2rem;
 }
-
 #color-palette {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
@@ -554,7 +652,6 @@ h1 {
   margin-bottom: 20px;
   justify-items: center;
 }
-
 #color-palette .color-btn {
   width: 44px !important;
   height: 44px !important;
@@ -565,17 +662,12 @@ h1 {
   box-shadow: 0 2px 4px rgba(0,0,0,0.2) !important;
   transition: transform 0.1s;
 }
-
-#color-palette .color-btn:active {
-  transform: scale(0.9);
-}
-
+#color-palette .color-btn:active { transform: scale(0.9); }
 #color-palette .color-btn.active {
   border: 3px solid #333 !important;
   box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,0.3) !important;
   transform: scale(1.1);
 }
-
 #close-color-modal {
   width: 100%;
   padding: 15px;
@@ -591,20 +683,17 @@ h1 {
   flex-direction: column;
   align-items: center;
   padding: 10px;
-  overflow-y: auto;
+  overflow: hidden;
+  overscroll-behavior: none;
 }
-
-/* Topbar теперь только для таймера */
 #shako-topbar {
   width: 100%;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between; /* Кнопка слева, таймер справа */
   padding: 10px 20px;
   min-height: 60px;
 }
-
-/* Блок с результатом и кнопкой над клавиатурой */
 #shako-action-row {
   width: 100%;
   max-width: 500px;
@@ -613,10 +702,8 @@ h1 {
   align-items: center;
   margin-bottom: 15px;
   padding: 0 15px;
-  min-height: 54px; /* Фиксируем высоту, чтобы не прыгало */
+  min-height: 54px;
 }
-
-/* Кнопка "Дальше"/"Завершить" */
 #shako-next-btn {
   height: 48px;
   padding: 0 20px;
@@ -625,14 +712,12 @@ h1 {
   box-shadow: 0 2px 6px rgba(0,0,0,0.1);
   margin: 0;
   box-sizing: border-box;
-  display: none; /* Скрыта по умолчанию, управляется JS */
+  display: none;
   align-items: center;
   justify-content: center;
   text-align: center;
   line-height: 1;
 }
-
-/* Таймер */
 #shako-timer {
   height: 48px !important;
   display: flex !important;
@@ -648,6 +733,15 @@ h1 {
   box-shadow: 0 2px 6px rgba(0,0,0,0.1);
 }
 
+/* НОВАЯ КНОПКА ЗАКРЫТИЯ В ИГРЕ */
+#shako-close-btn {
+  padding: 8px 15px;
+  font-size: 1rem;
+  border-radius: 10px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+/* Адаптивный контент (картинка + слоты) */
 #shako-content {
   display: flex;
   flex-direction: column;
@@ -656,21 +750,23 @@ h1 {
   max-width: 500px;
   margin-top: 10px;
   flex: 1;
+  min-height: 0;
 }
 
-/* Контейнер картинки */
 #shako-image-container {
   width: 90%;
   max-width: 400px;
-  height: 300px; 
+  height: 100%;
+  max-height: 350px;
   background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
   border-radius: 20px;
   overflow: hidden;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-height: 100px;
 }
 
 #shako-image {
@@ -680,16 +776,16 @@ h1 {
   display: block;
 }
 
-/* Слоты в одну строку */
 #shako-word-slots {
   display: flex;
   gap: 5px;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
   flex-wrap: nowrap;
   justify-content: center;
   align-items: center;
   width: 100%;
   padding: 0 10px;
+  flex-shrink: 0;
 }
 
 .shako-slot {
@@ -708,42 +804,37 @@ h1 {
   cursor: pointer;
   transition: background 0.2s, border-color 0.2s;
 }
-
 .shako-slot.active {
   border-color: #1565c0;
   box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.2);
 }
-
 .shako-slot.correct {
   background: #a5d6a7;
   border-color: #2e7d32;
   color: #1b5e20;
 }
-
 .shako-slot.wrong {
   background: #ef9a9a;
   border-color: #c62828;
   color: #b71c1c;
 }
 
-/* Текст сообщения (слева) */
 #shako-message {
   font-size: 1.2rem;
   font-weight: 600;
   text-align: left;
   margin: 0;
-  flex: 1; /* Занимает всё свободное место слева */
+  flex: 1;
 }
 
-/* Клавиатура */
 #shako-keyboard {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   width: 100%;
   max-width: 500px;
-  margin-top: 15px;
-  padding: 0 10px 20px 10px;
+  margin-top: auto;
+  padding: 0 10px 10px 10px;
   align-items: center;
   flex-shrink: 0;
 }
@@ -754,7 +845,6 @@ h1 {
   justify-content: center;
   width: 100%;
 }
-
 .shako-key {
   flex: 1;
   height: 58px;
@@ -771,14 +861,50 @@ h1 {
   justify-content: center;
   padding: 0;
 }
-
 .shako-key:active {
   background: #bbdefb;
 }
-
 .shako-key-backspace {
   flex: 1;
   background: #c62828;
   color: #fff;
   font-size: 1.4rem;
+}
+
+/* Кнопки Да/Нет */
+#yesno-buttons {
+  display: flex;
+  gap: 20px;
+  width: 100%;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+#yesno-buttons.hidden {
+  display: none;
+}
+
+.yn-btn {
+  flex: 1;
+  padding: 30px 20px;
+  font-size: 2rem;
+  font-weight: 800;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  transition: transform 0.1s;
+}
+
+.yn-btn:active {
+  transform: scale(0.95);
+}
+
+.yn-btn.yes {
+  background: #2e7d32;
+}
+
+.yn-btn.no {
+  background: #c62828;
 }
