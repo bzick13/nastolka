@@ -7,7 +7,7 @@ import * as yesno from './games/yesno.js';
 import * as blitz from './games/blitz.js';
 import * as dice from './games/dice.js';
 import * as rules from './games/rules.js';
-import * as shakoblokun from './games/shakoblokun.js'; // Импорт новой игры
+import * as shakoblokun from './games/shakoblokun.js';
 
 /* Реестр игр: ключ → модуль */
 export const GAMES = { draw, speak, show, reverse, yesno, blitz, dice, rules, shakoblokun };
@@ -29,6 +29,7 @@ export const timerDisplay = $('#timer-display');
 export const modalButtons = $('#modal-buttons');
 export const startBtn = $('#start-btn');
 export const closeBtn = $('#close-btn');
+export const hardmodeBtn = $('#hardmode-btn');
 export const drawOverlay = $('#draw-overlay');
 export const drawTimer = $('#draw-timer');
 export const canvas = $('#canvas');
@@ -59,34 +60,65 @@ export function getAudioCtx() {
   if (!state.audioCtx) {
     state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
   }
+  if (state.audioCtx.state === 'suspended') {
+    state.audioCtx.resume();
+  }
   return state.audioCtx;
 }
 
-export function beep(freq = 880, duration = 0.25, type = 'sine') {
+function playTone(freq, type = 'sine', duration = 0.2, vol = 0.3, startTimeOffset = 0) {
   try {
     const ctx = getAudioCtx();
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
+
     osc.type = type;
     osc.frequency.value = freq;
+
+    const startTime = ctx.currentTime + startTimeOffset;
+    gain.gain.setValueAtTime(0, startTime);
+    gain.gain.linearRampToValueAtTime(vol, startTime + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
     osc.connect(gain);
     gain.connect(ctx.destination);
-    gain.gain.setValueAtTime(0.3, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
-    osc.start();
-    osc.stop(ctx.currentTime + duration);
+
+    osc.start(startTime);
+    osc.stop(startTime + duration);
   } catch (e) { /* ignore */ }
 }
 
+export function beep(freq = 880, duration = 0.25, type = 'sine') {
+  playTone(freq, type, duration, 0.2);
+}
+
 export function signalStart() {
-  beep(660, 0.15, 'square');
-  setTimeout(() => beep(880, 0.3, 'square'), 160);
+  playTone(523.25, 'triangle', 0.15, 0.3, 0);
+  playTone(659.25, 'triangle', 0.15, 0.3, 0.1);
+  playTone(783.99, 'triangle', 0.25, 0.3, 0.2);
+  playTone(1046.50, 'triangle', 0.4, 0.3, 0.3);
 }
 
 export function signalEnd() {
-  beep(880, 0.2, 'sawtooth');
-  setTimeout(() => beep(660, 0.2, 'sawtooth'), 220);
-  setTimeout(() => beep(440, 0.4, 'sawtooth'), 440);
+  playTone(880.00, 'sawtooth', 0.2, 0.2, 0);
+  playTone(659.25, 'sawtooth', 0.2, 0.2, 0.15);
+  playTone(523.25, 'sawtooth', 0.3, 0.2, 0.3);
+  playTone(349.23, 'sine', 0.6, 0.3, 0.45);
+}
+
+export function soundYes() {
+  playTone(600, 'sine', 0.1, 0.3, 0);
+  playTone(800, 'sine', 0.15, 0.3, 0.1);
+  playTone(1200, 'sine', 0.2, 0.3, 0.2);
+}
+
+export function soundNo() {
+  playTone(300, 'square', 0.15, 0.15, 0);
+  playTone(200, 'square', 0.25, 0.15, 0.15);
+}
+
+export function soundTick() {
+  playTone(800, 'square', 0.05, 0.1, 0);
 }
 
 /* ============ ОБЩИЕ UI-ХЕЛПЕРЫ ============ */
@@ -106,32 +138,147 @@ export function showModalButtons() {
   modalButtons.classList.remove('hidden');
 }
 
+/* ============ ДАННЫЕ УСЛОЖНЕНИЙ ============ */
+const HARD_MODES = {
+  draw: [
+    { text: 'Рисовать другой рукой.', time: null },
+    { text: 'Рисовать только прямые линии.', time: null, linesOnly: true },
+    { text: 'Запрещено использовать кнопку стирания.', time: null },
+    { text: 'Время ограничено 60 сек.', time: 60 }
+  ],
+  speak: [
+    { text: 'Говорить только низким голосом.', time: null },
+    { text: 'Говорить только высоким голосом.', time: null },
+    { text: 'Говорить шепотом.', time: null },
+    { text: 'Нельзя говорить антонимы.', time: null },
+    { text: 'Время ограничено 20 сек.', time: 20 }
+  ],
+  show: [
+    { text: 'Показывать спиной к сокоманднику.', time: null },
+    { text: 'Показывать только руками.', time: null },
+    { text: 'Время ограничено 45 сек.', time: 45 }
+  ],
+  reverse: [
+    { text: 'Прочитайте слово наоборот только один раз.', time: null },
+    { text: 'Слово нужно отгадать с первого раза.', time: null },
+    { text: 'Время ограничено 20 сек.', time: 20 }
+  ],
+  yesno: [
+    { text: 'Отвечать на вопросы можно только жестами.', time: null },
+    { text: 'Отвечать на вопросы кнопками.', time: null },
+    { text: 'Угадать с первого раза.', time: null },
+    { text: 'Время ограничено 75 сек.', time: 75 }
+  ],
+  shakoblokun: [
+    { text: 'Время ограничено 20 сек.', time: 20 },
+    { text: 'Картинка будет показана только 5 секунд.', time: null },
+    { text: 'Запрещено использовать кнопку стирания.', time: null }
+  ]
+};
+
+/* ============ ФУНКЦИЯ ПОКАЗА ОКНА УСЛОЖНЕНИЯ ============ */
+function showHardMode(currentGame) {
+  const gameKey = currentGame.key;
+  const modes = HARD_MODES[gameKey] || [{ text: 'Усложнение не задано.', time: null }];
+  const randomMode = rand(modes);
+
+  let hardOverlay = document.getElementById('hard-overlay');
+  if (!hardOverlay) {
+    hardOverlay = document.createElement('div');
+    hardOverlay.id = 'hard-overlay';
+    hardOverlay.className = 'hidden';
+    hardOverlay.innerHTML = `
+      <div class="hard-modal">
+        <h2>💩 Усложнение</h2>
+        <p id="hard-text"></p>
+        <button id="hard-start-btn" class="btn green">Старт</button>
+        <button id="hard-cancel-btn" class="btn red" style="margin-top: 10px;">Отмена</button>
+      </div>
+    `;
+    document.body.appendChild(hardOverlay);
+  }
+
+  document.getElementById('hard-text').textContent = randomMode.text;
+  hardOverlay.classList.remove('hidden');
+
+  document.getElementById('hard-start-btn').onclick = () => {
+    hardOverlay.classList.add('hidden');
+
+    currentGame.hardMode = randomMode;
+
+    if (randomMode.time !== null) {
+      currentGame.meta.time = randomMode.time;
+
+      const mod = GAMES[gameKey];
+      if (mod && mod.META) {
+        mod.META.time = randomMode.time;
+      }
+
+      if (timerDisplay && !timerDisplay.classList.contains('hidden')) {
+        timerDisplay.innerHTML = `<span class="timer-label">Время:</span> ${randomMode.time}`;
+      }
+    }
+
+    if (hardmodeBtn) hardmodeBtn.classList.add('hidden');
+
+    if (startBtn) {
+      startBtn.click();
+    }
+  };
+
+  document.getElementById('hard-cancel-btn').onclick = () => {
+    hardOverlay.classList.add('hidden');
+  };
+}
+
+/* ============ ГЛОБАЛЬНЫЙ ПЕРЕХВАТ СТАРТА ============ */
+startBtn.addEventListener('click', () => {
+  if (hardmodeBtn) hardmodeBtn.classList.add('hidden');
+});
+
 /* ============ ОТКРЫТИЕ ИГРЫ ============ */
 export function openGame(key) {
   const mod = GAMES[key];
   if (!mod) return;
 
+  const originalTime = mod.META.time;
+
   state.currentGame = {
     key,
-    meta: mod.META,
+    meta: { ...mod.META },
+    originalTime: originalTime,
     currentWord: null,
-    currentWords: null
+    currentWords: null,
+    hardMode: null
   };
   state.isRunning = false;
   clearIntervals();
 
   overlay.classList.remove('hidden');
-  history.pushState({ game: key }, '', ''); // Добавляем запись в историю
+  history.pushState({ game: key }, '', '');
   content.innerHTML = '';
   timerDisplay.classList.add('hidden');
   modalButtons.classList.add('hidden');
 
-  // Принудительно показываем кнопки при открытии
   startBtn.classList.remove('hidden');
   closeBtn.classList.remove('hidden');
-
   startBtn.onclick = null;
   closeBtn.onclick = closeOverlay;
+
+  const yesnoButtons = document.getElementById('yesno-buttons');
+  if (yesnoButtons) yesnoButtons.classList.add('hidden');
+
+  if (hardmodeBtn) {
+    const allowedGames = ['draw', 'show', 'speak', 'reverse', 'yesno', 'shakoblokun'];
+
+    if (allowedGames.includes(key)) {
+      hardmodeBtn.classList.remove('hidden');
+      hardmodeBtn.onclick = () => showHardMode(state.currentGame);
+    } else {
+      hardmodeBtn.classList.add('hidden');
+      hardmodeBtn.onclick = null;
+    }
+  }
 
   mod.open(state.currentGame);
 }
@@ -140,12 +287,22 @@ export function openGame(key) {
 export function closeOverlay() {
   clearIntervals();
 
+  if (state.currentGame?.key && state.currentGame.originalTime !== undefined) {
+    const mod = GAMES[state.currentGame.key];
+    if (mod) {
+      mod.META.time = state.currentGame.originalTime;
+    }
+  }
+
   if (state.currentGame?.key === 'draw') {
     draw.cleanup?.();
   }
   if (state.currentGame?.key === 'shakoblokun') {
     shakoblokun.cleanup?.();
   }
+
+  const yesnoButtons = document.getElementById('yesno-buttons');
+  if (yesnoButtons) yesnoButtons.classList.add('hidden');
 
   drawOverlay.classList.add('hidden');
   overlay.classList.add('hidden');
@@ -154,10 +311,14 @@ export function closeOverlay() {
   timerDisplay.classList.add('hidden');
   timerDisplay.style.color = '#c62828';
 
-  // Принудительно показываем кнопки при закрытии (чтобы не пропадали)
   startBtn.classList.remove('hidden');
   closeBtn.classList.remove('hidden');
   startBtn.onclick = null;
+
+  if (hardmodeBtn) {
+    hardmodeBtn.classList.add('hidden');
+    hardmodeBtn.onclick = null;
+  }
 }
 
 /* ============ ИНИЦИАЛИЗАЦИЯ ОСНОВНЫХ ИГР ============ */
@@ -165,9 +326,7 @@ document.querySelectorAll('[data-game]').forEach(btn => {
   btn.addEventListener('click', () => openGame(btn.dataset.game));
 });
 
-overlay.addEventListener('click', (e) => {
-  if (e.target === overlay) closeOverlay();
-});
+/* ВАЖНО: Закрытие по клику на фон (#overlay) удалено, чтобы случайно не закрыть игру. */
 
 /* ============================================================
    ============ МОДУЛЬ ПОДСЧЕТА БАЛЛОВ =========================
@@ -192,24 +351,15 @@ function initScoreGame() {
   const pointsGrid = $('#score-points-grid');
   const modalCloseBtn = $('#score-modal-close');
 
-  // Если кнопки нет на странице, прерываем инициализацию (защита от ошибок)
   if (!scoreGameBtn) return;
 
   const DEFAULT_COLORS = [
-    '#1565c0', // Синий
-    '#c62828', // Красный
-    '#2e7d32', // Зеленый
-    '#f57c00', // Оранжевый
-    '#8e24aa', // Фиолетовый
-    '#00838f', // Бирюзовый
-    '#d81b60', // Розовый
-    '#5d4037'  // Коричневый
+    '#1565c0', '#c62828', '#2e7d32', '#f57c00', '#8e24aa', '#00838f', '#d81b60', '#5d4037'
   ];
 
   let scoreState = null;
   let activeTeamIndex = 0;
 
-  // Загрузка состояния при старте
   try {
     const saved = localStorage.getItem(SCORE_STORAGE_KEY);
     if (saved) {
@@ -218,7 +368,6 @@ function initScoreGame() {
     }
   } catch (e) { console.warn('Ошибка загрузки', e); }
 
-  // --- НАСТРОЙКА ---
   function renderSetupInputs(count) {
     teamsConfig.innerHTML = '';
     for (let i = 0; i < count; i++) {
@@ -245,7 +394,6 @@ function initScoreGame() {
   });
 
   teamCountSelect.addEventListener('change', () => renderSetupInputs(parseInt(teamCountSelect.value, 10)));
-
   cancelBtn.addEventListener('click', () => setupOverlay.classList.add('hidden'));
 
   startBtn.addEventListener('click', () => {
@@ -265,7 +413,6 @@ function initScoreGame() {
     history.pushState({ scoreBoard: true }, '', '');
   });
 
-  // --- ИГРОВОЕ ТАБЛО ---
   function saveState() {
     if (scoreState) {
       localStorage.setItem(SCORE_STORAGE_KEY, JSON.stringify({ ...scoreState, activeTeamIndex }));
@@ -275,6 +422,7 @@ function initScoreGame() {
   function renderBoard() {
     if (!scoreState) return;
     teamsList.innerHTML = '';
+    teamsList.style.setProperty('--team-count', scoreState.teams.length);
 
     scoreState.teams.forEach((team, index) => {
       const btn = document.createElement('button');
@@ -293,7 +441,6 @@ function initScoreGame() {
         badgeHtml = '<span class="score-badge">💩 Усложнение</span>';
       }
 
-      // Красим в цвет команды, только если нет особого статуса
       if (!special) {
         btn.style.backgroundColor = team.color;
       }
@@ -308,12 +455,10 @@ function initScoreGame() {
     });
   }
 
-  // --- МОДАЛКА БАЛЛОВ ---
   function openPointsModal(team, index) {
-    // ПРОВЕРКА: Если кликнули не по активной команде — выходим
     if (index !== activeTeamIndex) {
-      if (navigator.vibrate) navigator.vibrate(50); // Легкая вибрация для понимания
-      return; 
+      if (navigator.vibrate) navigator.vibrate(50);
+      return;
     }
 
     modalTeamName.textContent = team.name;
@@ -348,21 +493,18 @@ function initScoreGame() {
 
   modalCloseBtn.addEventListener('click', closePointsModal);
 
-  // --- ИЗМЕНЕНИЕ БАЛЛОВ ---
   function addPoints(teamIndex, amount) {
     scoreState.teams[teamIndex].score += amount;
     saveState();
     renderBoard();
   }
 
-  // --- УПРАВЛЕНИЕ ХОДОМ ---
   endTurnBtn.addEventListener('click', () => {
     activeTeamIndex = (activeTeamIndex + 1) % scoreState.teams.length;
     saveState();
     renderBoard();
   });
 
-  // --- СБРОС И ВЫХОД ---
   resetBtn.addEventListener('click', () => {
     if (confirm('Сбросить все баллы и начать заново?')) {
       localStorage.removeItem(SCORE_STORAGE_KEY);
@@ -380,33 +522,28 @@ function initScoreGame() {
   });
 }
 
-// Запуск модуля подсчета
 initScoreGame();
 
 /* ============ ОБРАБОТКА СИСТЕМНОЙ КНОПКИ "НАЗАД" ============ */
 window.addEventListener('popstate', () => {
-  // 1. Если открыта модалка с баллами
   const pointsModal = $('#score-points-modal');
   if (pointsModal && !pointsModal.classList.contains('hidden')) {
     pointsModal.classList.add('hidden');
     return;
   }
 
-  // 2. Если открыто табло игры
   const boardOverlay = $('#score-board-overlay');
   if (boardOverlay && !boardOverlay.classList.contains('hidden')) {
     boardOverlay.classList.add('hidden');
     return;
   }
 
-  // 3. Если открыты настройки команд
   const setupOverlay = $('#score-setup-overlay');
   if (setupOverlay && !setupOverlay.classList.contains('hidden')) {
     setupOverlay.classList.add('hidden');
     return;
   }
 
-  // 4. Если открыта игра Шлакоблокунь (проверяем ДО общего overlay)
   const shakoOverlay = document.getElementById('shakoblokun-overlay');
   if (shakoOverlay && !shakoOverlay.classList.contains('hidden')) {
     shakoblokun.cleanup?.();
@@ -414,14 +551,15 @@ window.addEventListener('popstate', () => {
     overlay.classList.add('hidden');
     state.isRunning = false;
     state.currentGame = null;
-
-    // Возвращаем кнопки
     startBtn.classList.remove('hidden');
     closeBtn.classList.remove('hidden');
+
+    const yesnoButtons = document.getElementById('yesno-buttons');
+    if (yesnoButtons) yesnoButtons.classList.add('hidden');
+    if (hardmodeBtn) hardmodeBtn.classList.add('hidden');
     return;
   }
 
-  // 5. Если открыто окно рисования или любой другой игры
   if (!drawOverlay.classList.contains('hidden') || !overlay.classList.contains('hidden')) {
     closeOverlay();
     return;
@@ -432,8 +570,8 @@ window.addEventListener('popstate', () => {
 const scoreOverlays = [$('#score-setup-overlay'), $('#score-board-overlay'), $('#score-points-modal')];
 
 const observer = new MutationObserver(() => {
-  const isAnyOverlayOpen = 
-    !overlay.classList.contains('hidden') || 
+  const isAnyOverlayOpen =
+    !overlay.classList.contains('hidden') ||
     !drawOverlay.classList.contains('hidden') ||
     scoreOverlays.some(el => el && !el.classList.contains('hidden'));
 
