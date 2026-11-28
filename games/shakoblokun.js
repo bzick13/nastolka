@@ -131,12 +131,39 @@ export const META = {
   ]
 };
 
+// === МЕХАНИЗМ НЕПОВТОРЯЮЩИХСЯ СЛОВ ===
+let itemDeck = [];
+let lastItem = null;
+
+function shuffle(array) {
+  const arr = [...array];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function getNextItem() {
+  if (itemDeck.length === 0) {
+    itemDeck = shuffle(META.words);
+    if (itemDeck[0] === lastItem && itemDeck.length > 1) {
+      [itemDeck[0], itemDeck[1]] = [itemDeck[1], itemDeck[0]];
+    }
+  }
+  const item = itemDeck.pop();
+  lastItem = item;
+  return item;
+}
+// ======================================
+
 let currentInput = [];
 let activeIndex = 0;
+let noEraserMode = false;
 
 /* Открытие (модальное окно с правилами) */
 export function open(currentGame) {
-  currentGame.currentItem = rand(META.words);
+  currentGame.currentItem = getNextItem();
 
   content.innerHTML = `
     <div style="font-size: 1.05rem; font-weight: 600; color: #0d47a1; text-align: left; line-height: 1.5; margin-bottom: 15px;">
@@ -192,8 +219,10 @@ function launchGameScreen(currentGame) {
     gameOverlay.id = 'shakoblokun-overlay';
     gameOverlay.className = 'hidden';
 
+    // НОВАЯ РАЗМЕТКА С КНОПКОЙ ЗАКРЫТЬ
     gameOverlay.innerHTML = `
       <div id="shako-topbar">
+        <button id="shako-close-btn" class="btn red">Закрыть</button>
         <div id="shako-timer">60</div>
       </div>
       <div id="shako-content">
@@ -203,7 +232,6 @@ function launchGameScreen(currentGame) {
         <div id="shako-word-slots"></div>
       </div>
       
-      <!-- Блок: текст слева, кнопка справа -->
       <div id="shako-action-row">
         <div id="shako-message"></div>
         <button id="shako-next-btn" class="btn green">Дальше</button>
@@ -235,34 +263,42 @@ function initGameLogic(currentGame) {
   currentInput = Array(wordLen).fill('');
   activeIndex = 0;
 
-  const nextBtn = document.getElementById('shako-next-btn');
+  const isNoEraser = currentGame.hardMode && currentGame.hardMode.text === 'Запрещено использовать кнопку стирания.';
+  noEraserMode = isNoEraser;
 
-  // Скрываем кнопку в начале игры
+  const nextBtn = document.getElementById('shako-next-btn');
   nextBtn.style.display = 'none';
   nextBtn.textContent = 'Дальше';
 
   const imgEl = document.getElementById('shako-image');
   imgEl.src = encodeURI(currentImage);
   imgEl.style.display = 'block';
+  imgEl.style.visibility = 'visible';
   imgEl.onerror = () => { imgEl.style.display = 'none'; };
+
+  if (currentGame.hardMode && currentGame.hardMode.text === 'Картинка будет показана только 5 секунд.') {
+    setTimeout(() => {
+      imgEl.style.visibility = 'hidden';
+    }, 5000);
+  }
 
   const slotsContainer = document.getElementById('shako-word-slots');
   const keyboardContainer = document.getElementById('shako-keyboard');
   const messageEl = document.getElementById('shako-message');
   const timerEl = document.getElementById('shako-timer');
+  const closeGameBtn = document.getElementById('shako-close-btn'); // Новая кнопка
 
-  // СБРОС СОСТОЯНИЯ
   messageEl.textContent = '';
   messageEl.style.color = '';
   slotsContainer.innerHTML = '';
   keyboardContainer.innerHTML = '';
 
-  // Слоты
   for (let i = 0; i < wordLen; i++) {
     const slot = document.createElement('div');
     slot.className = 'shako-slot';
     slot.dataset.index = i;
     slot.onclick = () => {
+      if (noEraserMode) return;
       if (currentInput[i] !== '') {
         currentInput[i] = '';
       }
@@ -272,7 +308,6 @@ function initGameLogic(currentGame) {
     slotsContainer.appendChild(slot);
   }
 
-  // Клавиатура ЙЦУКЕН
   const rows = [
     'ЙЦУКЕНГШЩЗХЪ',
     'ФЫВАПРОЛДЖЭ',
@@ -297,24 +332,31 @@ function initGameLogic(currentGame) {
     });
 
     if (rowIndex === 2) {
-      const backspaceKey = document.createElement('button');
-      backspaceKey.className = 'shako-key shako-key-backspace';
-      backspaceKey.textContent = '⌫';
-      backspaceKey.onclick = () => {
-        if (currentInput[activeIndex] !== '') {
-          currentInput[activeIndex] = '';
-          updateSlots();
-        } else if (activeIndex > 0) {
-          activeIndex--;
-          currentInput[activeIndex] = '';
-          updateSlots();
-        }
-      };
-      rowDiv.appendChild(backspaceKey);
+      if (!isNoEraser) {
+        const backspaceKey = document.createElement('button');
+        backspaceKey.className = 'shako-key shako-key-backspace';
+        backspaceKey.textContent = '⌫';
+        backspaceKey.onclick = () => {
+          if (currentInput[activeIndex] !== '') {
+            currentInput[activeIndex] = '';
+            updateSlots();
+          } else if (activeIndex > 0) {
+            activeIndex--;
+            currentInput[activeIndex] = '';
+            updateSlots();
+          }
+        };
+        rowDiv.appendChild(backspaceKey);
+      }
     }
 
     keyboardContainer.appendChild(rowDiv);
   });
+
+  // Обработчик кнопки Закрыть в игре
+  closeGameBtn.onclick = () => {
+    endRound();
+  };
 
   function handleKeyPress(letter) {
     let targetIndex = -1;
@@ -357,22 +399,34 @@ function initGameLogic(currentGame) {
       messageEl.innerHTML = 'Правильно!';
       messageEl.style.color = '#2e7d32';
       nextBtn.textContent = 'Дальше';
-
-      // ПОКАЗЫВАЕМ КНОПКУ СПРАВА
       nextBtn.style.display = 'flex';
 
       clearInterval(state.timerInterval);
       state.timerInterval = null;
       signalStart();
     } else {
-      slots.forEach(slot => slot.classList.add('wrong'));
-      messageEl.textContent = 'Неправильно. Попробуйте еще раз!';
-      messageEl.style.color = '#c62828';
+      if (isNoEraser) {
+        slots.forEach(slot => slot.classList.add('wrong'));
+        messageEl.innerHTML = 'Ошибка! Слово: ' + currentWord;
+        messageEl.style.color = '#c62828';
+        nextBtn.textContent = 'Завершить';
+        nextBtn.style.display = 'flex';
 
-      setTimeout(() => {
-        slots.forEach(slot => slot.classList.remove('wrong'));
-        messageEl.textContent = '';
-      }, 1000);
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+        signalEnd();
+
+        document.querySelectorAll('.shako-key').forEach(btn => btn.onclick = null);
+      } else {
+        slots.forEach(slot => slot.classList.add('wrong'));
+        messageEl.textContent = 'Неправильно. Попробуйте еще раз!';
+        messageEl.style.color = '#c62828';
+
+        setTimeout(() => {
+          slots.forEach(slot => slot.classList.remove('wrong'));
+          messageEl.textContent = '';
+        }, 1000);
+      }
     }
   }
 
@@ -380,7 +434,6 @@ function initGameLogic(currentGame) {
     endRound();
   };
 
-  // Таймер игры
   let left = META.time;
   timerEl.textContent = left;
   timerEl.style.color = '#c62828';
@@ -393,12 +446,9 @@ function initGameLogic(currentGame) {
       state.timerInterval = null;
       signalEnd();
 
-      // ДВЕ СТРОЧКИ СЛЕВА
       messageEl.innerHTML = 'Время вышло!<br>Слово: ' + currentWord;
       messageEl.style.color = '#c62828';
       nextBtn.textContent = 'Завершить';
-
-      // ПОКАЗЫВАЕМ КНОПКУ СПРАВА
       nextBtn.style.display = 'flex';
 
       document.querySelectorAll('.shako-key').forEach(btn => btn.onclick = null);
@@ -423,6 +473,7 @@ export function cleanup() {
   clearInterval(state.timerInterval);
   state.timerInterval = null;
   state.isRunning = false;
+  noEraserMode = false;
 
   const overlay = document.getElementById('shakoblokun-overlay');
   if (overlay) {
