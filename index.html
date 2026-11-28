@@ -16,7 +16,7 @@
 
   <main id="menu">
     <button class="btn blue" data-game="draw">🎨 Рисовать</button>
-    <button class="btn blue" data-game="speak">🗣️ Говорить</button>
+    <button class="btn blue" data-game="speak">💬 Говорить</button>
     <button class="btn blue" data-game="show">🙌 Показывать</button>
     <button class="btn blue" data-game="reverse">🔄 Реверс</button>
     <button class="btn blue" data-game="yesno">✅ Да/Нет</button>
@@ -39,10 +39,19 @@
     <div id="modal">
       <div id="timer-display" class="hidden"><span class="timer-label">Время:</span> 60</div>
       <div id="content"></div>
+
+      <!-- НОВЫЙ БЛОК ДЛЯ ДА/НЕТ -->
+      <div id="yesno-buttons" class="hidden">
+        <button id="yn-yes-btn" class="yn-btn yes">ДА</button>
+        <button id="yn-no-btn" class="yn-btn no">НЕТ</button>
+      </div>
+
       <div id="modal-buttons" class="hidden">
         <button id="start-btn" class="btn green">Старт</button>
         <button id="close-btn" class="btn red">Закрыть</button>
       </div>
+      <!-- Новая кнопка усложнения -->
+      <button id="hardmode-btn" class="btn hardmode-btn hidden">💩 Усложнение</button>
     </div>
   </div>
 
